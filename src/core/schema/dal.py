@@ -30,7 +30,9 @@ users = sqlalchemy.Table(
         sqlalchemy.Boolean,
         server_default=sqlalchemy.sql.expression.false(),
         nullable=False
-    ))
+    ),
+    sqlalchemy.Column('is_admin', sqlalchemy.Boolean, nullable=False, server_default=sqlalchemy.sql.expression.false())
+)
 
 quotes = sqlalchemy.Table(
     'quotes',

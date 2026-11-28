@@ -14,14 +14,6 @@ Set up pod to put all related app containers together, like docker compose.  Not
 
 // moving this pod building to a start up script
 
-oracle vps setup
-
-```  
-sudo firewall-cmd --permanent --zone=public --add-port=80/tcp
-sudo firewall-cmd --permanent --zone=public --add-port=443/tcp
-sudo firewall-cmd --runtime-to-permanent
-```
-
 ### create systemd services
 Using the user flag, these generated files get stored here [podman docs](https://docs.podman.io/en/latest/markdown/podman-generate-systemd.1.html)  
 
@@ -45,24 +37,35 @@ and start
 check running
 `systemctl --user --type=service --state=running`
 
-## running jobs 
+## running jobs  
 
-call scraper via container. Use this in the crontab job. 
+call scraper via container. Use this in the crontab job.  
 
 `0 0 * * * podman exec quote-app python -m src.bin.scraper 2>&1 | logger -t quote-scraper`
 
 and review cron logs `journalctl -t quote-scraper`
 
-### check db in container
+### check db in container  
 
 `psql -U $POSTGRES_USER $POSTGRES_DB`
 
 ### restore backup  
+
 `gunzip -c ragingdharmaDbBackup_2025-04-25.sql.tar.gz | podman exec -i postgres_db psql -U root -d postgres`
+
+### create admin user (direct DB insert)
+
+To create an admin user directly in the database, run an SQL INSERT such as:
+
+```sql
+INSERT INTO users (email, password, is_active, is_admin)
+VALUES ('[EMAIL]', '<bcrypt_hash>', true, true);
+```
+
+Replace `[EMAIL]` with the desired admin e‑mail address and `<bcrypt_hash>` with the bcrypt hash of the admin password (e.g., generated with `bcrypt.hashpw(b'admin_password', bcrypt.gensalt())`). This is handy when you only need a few admins.
 
 ### tests
 
-Initital testing is against a local container postgres using `pytest` and only testing the open api endpoints atm. 
+Initital testing is against a local container postgres using `pytest` and only testing the open api endpoints atm.  
 
 TODO: test the jinja templates, test auth and protected routes.
-

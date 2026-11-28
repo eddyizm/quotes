@@ -8,6 +8,8 @@ from jose import jwt
 from src.core.config import settings
 from src.core.models.user_models import User
 from src.core.schema.dal import database, users
+from sqlalchemy import select
+from fastapi import HTTPException
 
 class AuthHandler():
     security = HTTPBearer()
@@ -37,10 +39,8 @@ class AuthHandler():
             return payload['sub']
         except jwt.ExpiredSignatureError:
             raise RequiresLoginException()
-            # raise HTTPException(status_code=401, detail='Signature has expired')
         except jwt.JWTError as e:
             raise RequiresLoginException()
-            # raise HTTPException(status_code=401, detail='Invalid token')
         except Exception as e:
             raise RequiresLoginException()
 
@@ -74,3 +74,17 @@ class AuthHandler():
 
 class RequiresLoginException(Exception):
     pass
+
+async def get_user_by_email(email: str) -> User:
+    """Return the User row for the given e‑mail, or raise HTTPException(404)."""
+    query = select([users]).where(users.c.email == email)
+    result = await database.fetch_one(query)
+    if not result:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(
+        email=result[1],
+        password=result[2],
+        display_name=result[3],
+        is_active=bool(result[4]),
+        is_admin=bool(result[5]),
+    )
