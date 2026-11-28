@@ -14,7 +14,7 @@ from src.core.routers.quote import (
     get_quote_submissions,
     get_quote_by_id
 )
-from src.core.security import AuthHandler
+from src.core.security import AuthHandler, get_user_by_email
 from typing import Optional
 
 logger = logging.getLogger('uvicorn.error')
@@ -113,11 +113,15 @@ async def documentation(response: Response, request: Request, is_loggedin: Optio
 
 @router.get("/submissions", response_class=HTMLResponse)
 async def new_submissions(response: Response, request: Request, email=Depends(auth_handler.auth_wrapper)):
-    # TODO will require additional permissions.
+    user = await get_user_by_email(email)
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin required")
+    is_admin = True
     submissions = await get_quote_submissions()
     non_quote_response = settings.non_quote_response(request, user_email=email)
     non_quote_response['page_title'] = 'New Submissions'
     non_quote_response['submissions'] = submissions
     non_quote_response['count'] = len(submissions)
+    non_quote_response['is_admin'] = is_admin
     response = templates.TemplateResponse('submissions.html', non_quote_response)
     return response

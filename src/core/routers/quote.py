@@ -3,10 +3,10 @@ from cachetools import TTLCache
 from datetime import datetime
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import select, exc
 from src.core.models.quote_models import Quote, Quote_Staging
 from src.core.schema.sql_views import RANDOM_QUOTE
 from src.core.schema.dal import quotes, quote_history, quotes_staging, database, connect_to_db
+from src.core.security import get_user_by_email
 import logging
 
 logger = logging.getLogger('uvicorn.error')
@@ -101,25 +101,27 @@ async def get_submitted_quote_by_id(quote_id, db=Depends(connect_to_db)) -> Quot
         raise ex
 
 
-async def approve_new_quote(quote_id: int, db=Depends(connect_to_db)):
-    """
-        approve submitted quote
-        TODO will need to add a fuzzy duplicate check
-    """
-    new_quote = await get_submitted_quote_by_id(quote_id)
-    response = await insert_new_quote(new_quote)
-    if response:
-        return await update_submitted_quote(quote_id, response)
+async def approve_new_quote(id: int, email=Depends(auth_handler.auth_wrapper)):
+    """ Approve a quote submission by id (admin only) """
+    user = await get_user_by_email(email)
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin required")
+    try:
+        result = await approve_new_quote(id)
+        if result is None:
+            return Response()
+    except HTTPException:
+        raise HTTPException
 
 
-async def reject_new_quote(quote_id: int, db=Depends(connect_to_db)):
-    """
-        reject submitted quote
-        TODO will need to add a fuzzy duplicate check
-    """
-    # response = await insert_new_quote(new_quote)
-    update_stmt = quotes_staging.update().\
-        where(quotes_staging.c.id == quote_id).\
-        values(added_to_quotes=1)
-    logger.info(f'rejecting quote fk: {quote_id}')
-    return await database.execute(update_stmt)
+async def reject_submission(id: int, email=Depends(auth_handler.auth_wrapper)):
+    """ Reject a quote submission by id (admin only) """
+    user = await get_user_by_email(email)
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin required")
+    try:
+        result = await reject_new_quote(id)
+        if result is None:
+            return Response()
+    except HTTPException:
+        raise HTTPException

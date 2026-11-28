@@ -10,11 +10,7 @@
             <th>Process</th>
         </tr>
     </thead>
-    <tbody
-        hx-confirm="Are you sure?"
-        hx-target="closest tr"
-        hx-swap="outerHTML swap:1s"
-    >
+    <tbody hx-confirm="Are you sure?" hx-target="closest tr" hx-swap="outerHTML swap:1s">
         {% for s in submissions %}
         <tr>
             <td>{{ s.quote }}</td>
@@ -23,18 +19,15 @@
             <td>{{ s.added_by }}</td>
             <td>
                 <span>
-                    <button
-                        hx-patch="/api/v1/quote/submissions/{{ s.id }}"
-                        class="btn-secondary-outline btn-small"
-                    >
-                        Add
+                    {% if is_admin %}
+                    <button hx-patch="/api/v1/quote/submissions/{{ s.id }}" class="btn-secondary-outline btn-small">
+                        Approve
                     </button>
-                    <button
-                        hx-patch="/api/v1/quote/submissions/reject/{{ s.id }}"
-                        class="paper-btn btn-small btn-danger-outline"
-                    >
+                    <button hx-patch="/api/v1/quote/submissions/reject/{{ s.id }}"
+                        class="paper-btn btn-small btn-danger-outline">
                         Reject
                     </button>
+                    {% endif %}
                 </span>
             </td>
         </tr>
