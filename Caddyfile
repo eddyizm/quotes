@@ -12,6 +12,26 @@
         encode gzip zstd
 }
 
+# Known bot probes: answer at the edge so they never reach granian/Postgres.
+# Update this list from the access log when new probe patterns show up.
+(deny_probes) {
+	@probes {
+		path *.php *.php.* /xmlrpc.php /wp-*
+		path /.env* /env*
+		path /.git/* /.svn/* /.hg/*
+		path /terraform.tfstate /.terraform/*
+		path /Dockerfile* /docker-compose.* /.dockerenv
+		path /.github/* /.gitlab-ci.yml /.travis.yml /.circleci/* /Jenkinsfile
+		path *.yaml *.yml
+		path /.aws/* /.ssh/* /.well-known/*
+		# never block ACME HTTP-01 if automatic HTTPS is ever enabled
+		not path /.well-known/acme-challenge/*
+	}
+	handle @probes {
+		respond "Not Found" 404
+	}
+}
+
 ragingdharma.com {
         log {
         output file /var/log/ragingdharma.com-access.log {
@@ -21,14 +41,20 @@ ragingdharma.com {
                 }
         }
         
-        import boilerplate
-        reverse_proxy http://127.0.0.1:8000 {
-                import trusted_proxies
+        import deny_probes
+        handle {
+                import boilerplate
+                reverse_proxy http://127.0.0.1:8000 {
+                        import trusted_proxies
+                }
         }
         tls tls@ragingdharma.com
 }
 
 www.ragingdharma.com {
-        import boilerplate
-        redir https://ragingdharma.com{uri}
+        import deny_probes
+        handle {
+                import boilerplate
+                redir https://ragingdharma.com{uri}
+        }
 }

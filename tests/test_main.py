@@ -31,3 +31,23 @@ def test_bad_id_quote(client):
     response = client.post("/api/v1/quote/999999")
     assert response.status_code == 404
     assert response.json().get('detail') == 'Quote not found'
+
+
+# unknown paths must answer 404 directly, not 307 -> /404 -> 200
+def test_missing_path(client):
+    response = client.get("/definitely-not-a-real-path", follow_redirects=False)
+    assert response.status_code == 404
+    assert response.headers.get("location") is None
+    assert response.headers["cache-control"] == "public, max-age=600"
+
+
+def test_probe_paths(client):
+    for path in ("/.env", "/info.php.bak", "/docker-compose.yaml", "/wp-login.php"):
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 404, path
+        assert response.headers.get("location") is None, path
+
+
+def test_404_page(client):
+    response = client.get("/404")
+    assert response.status_code == 404

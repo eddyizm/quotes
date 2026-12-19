@@ -3,9 +3,10 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import logging
 
+from src.core.config import settings
 from src.core.routers.accounts import router as AccountsRouter
 from src.core.routers.authentication import router as AuthenticationRouter
-from src.core.routers.html import router as HtmlRouter
+from src.core.routers.html import router as HtmlRouter, templates
 from src.core.routers.quotes_api import router as QuotesApiRouter
 from src.core.schema import dal
 from src.core.security import RequiresLoginException
@@ -27,13 +28,17 @@ dal.metadata.create_all(dal.engine)
 
 @app.exception_handler(404)
 async def not_found_exception_handler(request: Request, exc: HTTPException):
-    route_path = request.scope.get('route')
-    if route_path and route_path.path.startswith('/api/v1') and \
-       request.scope.get('method') == 'POST':
+    if request.url.path.startswith('/api/v1'):
         logger.debug('api 404 error')
         return JSONResponse({"detail": exc.detail}, exc.status_code)
     logger.debug('http request not found')
-    return RedirectResponse(url='/404')
+    response = templates.TemplateResponse(
+        "404.html",
+        settings.non_quote_response(request, request.cookies.get("is_loggedin")),
+    )
+    response.status_code = 404
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return response
 
 
 '''

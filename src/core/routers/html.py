@@ -27,6 +27,8 @@ auth_handler = AuthHandler()
 async def lost(response: Response, request: Request, is_loggedin: Optional[str] = Cookie(None)):
     non_quote_response = settings.non_quote_response(request, is_loggedin)
     response = templates.TemplateResponse("404.html", non_quote_response)
+    response.status_code = 404
+    response.headers["Cache-Control"] = "public, max-age=600"
     return response
 
 
