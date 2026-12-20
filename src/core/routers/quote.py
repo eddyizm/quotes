@@ -112,6 +112,17 @@ async def approve_new_quote(quote_id: int, db=Depends(connect_to_db)):
         return await update_submitted_quote(quote_id, response)
 
 
+async def approve_all_new_quotes(db=Depends(connect_to_db)):
+    """Approve every quote that is still in the staging queue."""
+    query = quotes_staging.select().where(quotes_staging.c.added_to_quotes == 0)
+    submissions = await database.fetch_all(query)
+    approved_count = 0
+    for submission in submissions:
+        if await approve_new_quote(submission.id):
+            approved_count += 1
+    return approved_count
+
+
 async def reject_new_quote(quote_id: int, db=Depends(connect_to_db)):
     """
         reject submitted quote

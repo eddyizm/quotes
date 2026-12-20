@@ -1,5 +1,15 @@
 {% extends "base.html" %} {% block content %}
 <div class="flex-middle">Submissions: {{ count }}</div>
+<button
+    type="button"
+    hx-patch="/api/v1/quote/submissions/approve-all"
+    hx-confirm="Approve all pending submissions?"
+    hx-swap="none"
+    class="btn-secondary-outline"
+    {% if not submissions %}disabled{% endif %}
+>
+    Approve all
+</button>
 <table class="table-hover">
     <thead>
         <tr>

@@ -11,6 +11,7 @@ from src.core.routers.quote import (
     get_quote_submissions,
     submit_new_quote,
     approve_new_quote,
+    approve_all_new_quotes,
     reject_new_quote,
     get_quote_by_id
 )
@@ -79,14 +80,23 @@ async def submissions(email=Depends(auth_handler.auth_wrapper)):
         raise HTTPException
 
 
+@router.patch('/quote/submissions/approve-all')
+async def approve_all_submissions(email=Depends(auth_handler.auth_wrapper)):
+    ''' Approve all pending quote submissions '''
+    try:
+        await approve_all_new_quotes()
+        return Response(headers={'HX-Redirect': '/submissions'})
+    except HTTPException:
+        raise HTTPException
+
+
 @router.patch('/quote/submissions/{id}')
 async def approve_submission(id: int, email=Depends(auth_handler.auth_wrapper)):
     ''' Approve a quote submission by id '''
     # TODO this will be an elevated permission
     try:
-        result = await approve_new_quote(id)
-        if result is None:
-            return Response()
+        await approve_new_quote(id)
+        return Response()
     except HTTPException:
         raise HTTPException
 
