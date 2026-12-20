@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 import os
 from dotenv import load_dotenv
 from urllib.parse import quote
@@ -7,10 +8,17 @@ dotenv_path = os.path.join(os.path.dirname(__file__), ".env")
 load_dotenv(dotenv_path)
 year = datetime.now().year
 
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
+
+
+def read_version() -> str:
+    """Read the version from the repo-tracked VERSION file."""
+    return VERSION_FILE.read_text(encoding="utf-8").strip()
+
 
 class Settings:
     SITE_TITLE = os.getenv("SITE_TITLE")
-    VERSION = os.getenv("VERSION")
+    VERSION = read_version()
     SECRET_KEY = os.getenv("SECRET_KEY")
     ALGORITHM = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))

@@ -48,14 +48,14 @@ async def quote_by_id_perma(id: int):
 @router.post('/categories/', response_model=List[Category])
 async def categories(email=Depends(auth_handler.auth_wrapper)):
     ''' return list of categories '''
-    query = select([quotes.c.category]).distinct().order_by(quotes.c.category)
+    query = select(quotes.c.category).distinct().order_by(quotes.c.category)
     return await database.fetch_all(query)
 
 
 @router.post('/authors/', response_model=List[Author])
 async def authors(email=Depends(auth_handler.auth_wrapper)):
     ''' return list of authors '''
-    query = select([quotes.c.author]).distinct().order_by(quotes.c.author)
+    query = select(quotes.c.author).distinct().order_by(quotes.c.author)
     return await database.fetch_all(query)
 
 

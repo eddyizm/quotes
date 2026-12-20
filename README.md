@@ -1,7 +1,38 @@
 # quotes
 FastAPI quote app
 
-## local set up 
+## local development (no container build)
+
+Run the app directly on your machine against a containerised Postgres — handy for quick changes without rebuilding the image each time. Requires Python 3.14.11 and podman.
+
+```bash
+# 1. create the venv and install the pinned dependencies
+python3.14 -m venv env                 # use /usr/bin/python3.14 if 3.14 isn't on PATH
+env/bin/pip install --upgrade pip
+env/bin/pip install -r requirements.txt
+
+# 2. run only Postgres (skip "pod create" if quote_pod already exists)
+podman pod create -p 5432:5432 --name=quote_pod
+podman pod start quote_pod
+podman run -d --pod=quote_pod --name=postgres_db -v dbdata:/var/lib/postgresql/data \
+  --env-file src/core/.env docker.io/postgres:latest
+
+# 3. start the app from the repo root
+env/bin/granian --interface asgi src.main:app --host 0.0.0.0 --port 8000
+```
+
+Use `src.main:app` with a **colon** — `app` is the FastAPI object in `src/main.py`, not a submodule, so `python -m src.main.app` will not work. Uvicorn works too:
+
+```bash
+env/bin/python -m uvicorn src.main:app --host 0.0.0.0 --port 8000
+```
+
+Notes:
+- Settings come from `src/core/.env`. `POSTGRES_SERVER=localhost` works from the host because port 5432 is published on the pod.
+- Dependencies use `psycopg2-binary`, so no `pg_config` / `libpq-dev` is needed locally.
+- If you already have the `quote_pod` from the container setup below, just start `postgres_db` and skip step 2's `pod create` — the pod already publishes 5432.
+
+## container set up
 set up local pod, container and db.  
 `podman pod create -p 8000:8000 -p 5432:5432 --name=quote_pod && podman pod start quote_pod`    
 
@@ -16,14 +47,6 @@ set up local pod, container and db.
 Set up pod to put all related app containers together, like docker compose.  Note mapped ports are only declared at the top level , rather the pod the containers are in.
 
 // moving this pod building to a start up script
-
-oracle vps setup
-
-```  
-sudo firewall-cmd --permanent --zone=public --add-port=80/tcp
-sudo firewall-cmd --permanent --zone=public --add-port=443/tcp
-sudo firewall-cmd --runtime-to-permanent
-```
 
 ### create systemd services
 Using the user flag, these generated files get stored here [podman docs](https://docs.podman.io/en/latest/markdown/podman-generate-systemd.1.html)  
@@ -65,7 +88,7 @@ and review cron logs `journalctl -t quote-scraper`
 
 ### tests
 
-Initital testing is against a local container postgres using `pytest` and only testing the open api endpoints atm. 
+Initital testing is against a local container postgres using `pytest` and only testing the open api endpoints atm. With the local dev setup above, run `env/bin/pytest` from the repo root — it uses `TestClient` and needs the Postgres container from step 2 (API tests hit the DB; some need seeded data).
 
 TODO: test the jinja templates, test auth and protected routes.
 
