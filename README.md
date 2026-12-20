@@ -40,7 +40,7 @@ set up local pod, container and db.
 
 `podman run -d --pod=quote_pod --name=postgres_db -v dbdata:/var/lib/postgresql/data  --env-file src/core/.env docker.io/postgres:latest`  
 
-`podman run -d --pod=quote_pod --name=quote-app quote-app`
+`podman run -d --pod=quote_pod --env-file src/core/.env --name=quote-app quote-app`
 
 # Podman   
 
@@ -53,7 +53,7 @@ Using the user flag, these generated files get stored here [podman docs](https:/
 
 These commands only work after having everything up and running. Which then need to be removed. 
 
-`podman generate systemd --files --name quote_pod`
+`podman generate systemd --new --files --name quote_pod`
 
 copy files
 

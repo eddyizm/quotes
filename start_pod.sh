@@ -44,7 +44,7 @@ echo "  ✓ Postgres running (PID: $(pgrep -f 'postgres' | head -1))"
 # ── 4. Start app ─────────────────────────────────────────────────────────
 echo ""
 echo "[4/5] Starting quote-app …"
-podman run -d --pod=quote_pod --name=quote-app quote-app
+podman run -d --pod=quote_pod --env-file src/core/.env --name=quote-app quote-app
 echo "  ✓ App running (PID: $(pgrep -f 'quote-app'))"
 
 # ── 5. Systemd (prod only) ───────────────────────────────────────────────
@@ -54,7 +54,7 @@ if [ "$MODE" = "prod" ]; then
   echo "  Generating systemd unit files for prod …"
   echo "═══════════════════════════════════════════════════════"
 
-  podman generate systemd --files --name quote_pod
+  podman generate systemd --new --files --name quote_pod
   echo "  ✓ Unit files generated"
 
   echo ""
