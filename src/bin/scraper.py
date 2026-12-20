@@ -2,9 +2,11 @@ import asyncio
 import feedparser
 from datetime import datetime
 from src.core.models.quote_models import Quote_Staging
-from src.core.routers.quote import submit_new_quote
+from src.core.routers.quote import approve_new_quote, submit_new_quote
 from src.core.schema.jobs import insert_daily_quote
 from src.core.schema.dal import database
+
+AUTO_APPROVE_QUOTES = True
 
 URLS = {'love': 'https://www.brainyquote.com/link/quotelo.rss',
         'nature': 'https://www.brainyquote.com/link/quotena.rss',
@@ -47,7 +49,13 @@ def parse_entry(entries, category):
 async def submit_quotes(quotes):
     for quote in quotes:
         print('submitting quote')
-        await submit_new_quote(quote)
+        staging_id = await submit_new_quote(quote)
+        if AUTO_APPROVE_QUOTES:
+            if staging_id is None:
+                raise RuntimeError('Quote submission did not return a staging id.')
+            approved_id = await approve_new_quote(staging_id)
+            if not approved_id:
+                raise RuntimeError(f'Could not auto-approve staged quote {staging_id}.')
 
 
 async def process_url(category, url):
