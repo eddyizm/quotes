@@ -10,7 +10,7 @@
 >
     Approve all
 </button>
-<table class="table-hover">
+<table class="table-hover submissions">
     <thead>
         <tr>
             <th>Quote</th>
@@ -28,9 +28,9 @@
         {% for s in submissions %}
         <tr>
             <td>{{ s.quote }}</td>
-            <td>{{ s.author }}</td>
-            <td>{{ s.category }}</td>
-            <td>{{ s.added_by }}</td>
+            <td><strong class="field-label" aria-hidden="true">Author</strong>{{ s.author }}</td>
+            <td><strong class="field-label" aria-hidden="true">Category</strong>{{ s.category }}</td>
+            <td><strong class="field-label" aria-hidden="true">Submitted By</strong>{{ s.added_by }}</td>
             <td>
                 <span>
                     <button
