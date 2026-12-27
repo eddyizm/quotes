@@ -26,9 +26,9 @@ auth_handler = AuthHandler()
 
 
 @router.post('/random/', response_model=Quote)
-async def random_quote():
-    ''' Get random quote '''
-    return await get_random_quote()
+async def random_quote(category: str | None = None):
+    '''Get a random quote, optionally restricted to an exact category.'''
+    return await get_random_quote(category=category)
 
 
 @router.post('/daily/', response_model=Quote)

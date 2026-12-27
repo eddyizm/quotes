@@ -8,6 +8,9 @@ GET http://127.0.0.1:8000/home
 ### random
 GET http://127.0.0.1:8000/random
 
+### random quote page filtered by category
+GET http://127.0.0.1:8000/random?category=nature
+
 ### about 
 GET http://127.0.0.1:8000/about
 
@@ -46,6 +49,9 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE2ODQxMDA2O
 # open endpoints
 ### get random quote
 POST http://127.0.0.1:8000/api/v1/random/
+
+### get a random quote in an exact category (404 if no quotes match)
+POST http://127.0.0.1:8000/api/v1/random/?category=nature
 
 ### get daily quote
 POST http://127.0.0.1:8000/api/v1/daily/
