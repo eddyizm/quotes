@@ -15,7 +15,28 @@
     <a href="/random">
         <button class="btn-small">Random</button>
     </a>
-    <a href="/quote/{{ daily_quote.id }}">
-        <button class="btn-small"># permalink</button>
-    </a>
+    {% if daily_quote.id %}
+    <a id="permalink" class="paper-btn btn-small" href="/quote/{{ daily_quote.id }}"># permalink</a>
+    <span id="copy-permalink" hidden>
+        <button type="button" class="btn-small">Copy link</button>
+        <span role="status"></span>
+    </span>
+    <script type="module">
+        if (navigator.clipboard?.writeText) {
+            const permalink = document.getElementById("permalink");
+            const controls = document.getElementById("copy-permalink");
+            const status = controls.querySelector('[role="status"]');
+            controls.hidden = false;
+            controls.querySelector("button").addEventListener("click", async () => {
+                status.textContent = "";
+                try {
+                    await navigator.clipboard.writeText(permalink.href);
+                    status.textContent = "Link copied!";
+                } catch {
+                    status.textContent = "Copy blocked. Use the permalink to copy the link manually.";
+                }
+            });
+        }
+    </script>
+    {% endif %}
 </div>
