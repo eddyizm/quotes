@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from typing import List
 from sqlalchemy import select
 
-from src.core.models.quote_models import Author, Category, Quote, Quote_Staging
+from src.core.models.quote_models import Author, Category, Quote, Quote_Staging, SubmissionCursor
 from src.core.routers.quote import (
     daily_quote,
     get_random_quote,
@@ -71,13 +71,14 @@ async def new_quote(new_quote: Quote_Staging, email=Depends(auth_handler.auth_wr
 
 
 @router.post('/quote/submissions/', response_model=List[Quote_Staging])
-async def submissions(email=Depends(auth_handler.auth_wrapper)):
-    ''' Return list of unprocess quote submissions '''
+async def submissions(
+    email=Depends(auth_handler.auth_wrapper),
+    after_id: SubmissionCursor = None, before_id: SubmissionCursor = None
+):
+    ''' Return up to 50 pending submissions. Pass the last ID as after_id for
+    the next page or the first ID as before_id for the previous page. '''
     # TODO this will be an elevated permission
-    try:
-        return await get_quote_submissions()
-    except HTTPException:
-        raise HTTPException
+    return await get_quote_submissions(after_id=after_id, before_id=before_id)
 
 
 @router.patch('/quote/submissions/approve-all')

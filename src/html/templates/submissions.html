@@ -51,4 +51,17 @@
         {% endfor %}
     </tbody>
 </table>
+{% if previous_id or next_id or (count and not submissions) %}
+<div class="row flex-spaces" role="navigation" aria-label="Submission pages">
+    {% if previous_id %}
+    <a rel="prev" href="/submissions?before_id={{ previous_id }}">Previous</a>
+    {% endif %}
+    {% if next_id %}
+    <a rel="next" href="/submissions?after_id={{ next_id }}">Next</a>
+    {% endif %}
+    {% if count and not submissions %}
+    <a href="/submissions">First page</a>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}

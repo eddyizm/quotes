@@ -3,7 +3,7 @@ from cachetools import TTLCache
 from datetime import datetime
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import select, exc
+from sqlalchemy import select, exc, func
 from src.core.models.quote_models import Quote, Quote_Staging
 from src.core.schema.sql_views import RANDOM_QUOTE
 from src.core.schema.dal import quotes, quote_history, quotes_staging, database, connect_to_db
@@ -34,9 +34,29 @@ async def get_random_quote(db=Depends(connect_to_db)):
     return await database.fetch_one(RANDOM_QUOTE)
 
 
-async def get_quote_submissions(db=Depends(connect_to_db)):
-    query = quotes_staging.select().where(quotes_staging.c.added_to_quotes == 0).limit(50)
-    return await database.fetch_all(query)
+async def get_quote_submissions(db=Depends(connect_to_db), *, after_id=None, before_id=None):
+    # Reviewed submissions leave the queue, so page by ID to avoid skipping rows.
+    if after_id is not None and before_id is not None:
+        raise HTTPException(status_code=422, detail='Choose one of after_id or before_id')
+    submission_id = quotes_staging.c.id
+    query = quotes_staging.select().where(quotes_staging.c.added_to_quotes == 0)
+    if before_id is not None:
+        query = query.where(submission_id < before_id)
+    elif after_id is not None:
+        query = query.where(submission_id > after_id)
+    order = submission_id.desc() if before_id is not None else submission_id
+    rows = await database.fetch_all(query.order_by(order).limit(50))
+    return rows[::-1] if before_id is not None else rows
+
+
+async def get_submission_bounds():
+    submission_id = quotes_staging.c.id
+    query = select(
+        func.count().label('total'),
+        func.min(submission_id).label('first_id'),
+        func.max(submission_id).label('last_id')
+    ).where(quotes_staging.c.added_to_quotes == 0)
+    return await database.fetch_one(query)
 
 
 async def submit_new_quote(new_quote: Quote_Staging, db=Depends(connect_to_db)):

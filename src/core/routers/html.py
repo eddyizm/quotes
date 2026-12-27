@@ -6,12 +6,14 @@ from fastapi.templating import Jinja2Templates
 
 from src.core.config import settings
 from src.core.cf_validate import validate
+from src.core.models.quote_models import SubmissionCursor
 from src.core.models.user_models import Message
 from src.core.schema.jobs import send_message
 from src.core.routers.quote import (
     daily_quote,
     get_random_quote,
     get_quote_submissions,
+    get_submission_bounds,
     get_quote_by_id
 )
 from src.core.security import AuthHandler
@@ -114,12 +116,21 @@ async def documentation(response: Response, request: Request, is_loggedin: Optio
 
 
 @router.get("/submissions", response_class=HTMLResponse)
-async def new_submissions(response: Response, request: Request, email=Depends(auth_handler.auth_wrapper)):
+async def new_submissions(
+    response: Response, request: Request, email=Depends(auth_handler.auth_wrapper),
+    after_id: SubmissionCursor = None, before_id: SubmissionCursor = None
+):
     # TODO will require additional permissions.
-    submissions = await get_quote_submissions()
+    submissions = await get_quote_submissions(after_id=after_id, before_id=before_id)
+    bounds = await get_submission_bounds()
     non_quote_response = settings.non_quote_response(request, user_email=email)
     non_quote_response['page_title'] = 'New Submissions'
     non_quote_response['submissions'] = submissions
-    non_quote_response['count'] = len(submissions)
+    non_quote_response['count'] = bounds.total
+    if submissions and bounds.total:
+        if bounds.first_id < submissions[0].id:
+            non_quote_response['previous_id'] = submissions[0].id
+        if bounds.last_id > submissions[-1].id:
+            non_quote_response['next_id'] = submissions[-1].id
     response = templates.TemplateResponse('submissions.html', non_quote_response)
     return response

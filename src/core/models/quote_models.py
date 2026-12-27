@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, conint
 from typing import Optional
 from datetime import datetime
 
@@ -15,6 +15,9 @@ class Category(BaseModel):
 
 class Author(BaseModel):
     author: str
+
+
+SubmissionCursor = Optional[conint(ge=1, le=2_147_483_647)]
 
 
 class Quote_Staging(BaseModel):
