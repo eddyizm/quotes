@@ -42,8 +42,13 @@ async def nav(response: Response, request: Request, is_loggedin: Optional[str] =
 
 
 @router.get("/random", response_class=HTMLResponse)
-async def random(response: Response, request: Request, is_loggedin: Optional[str] = Cookie(None)):
-    quote = await get_random_quote()
+async def random(
+    response: Response,
+    request: Request,
+    is_loggedin: Optional[str] = Cookie(None),
+    category: Optional[str] = None,
+):
+    quote = await get_random_quote(category=category)
     quote_response = settings.quote_response(request, quote, user_email=is_loggedin)
     quote_response['page_title'] = 'Random Quote!'
     response = templates.TemplateResponse("home.html", quote_response)

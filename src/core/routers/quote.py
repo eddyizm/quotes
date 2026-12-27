@@ -3,7 +3,7 @@ from cachetools import TTLCache
 from datetime import datetime
 
 from fastapi import Depends, HTTPException
-from sqlalchemy import select, exc
+from sqlalchemy import select, exc, func
 from src.core.models.quote_models import Quote, Quote_Staging
 from src.core.schema.sql_views import RANDOM_QUOTE
 from src.core.schema.dal import quotes, quote_history, quotes_staging, database, connect_to_db
@@ -29,9 +29,21 @@ async def daily_quote(db=Depends(connect_to_db)) -> Quote:
     return result
 
 
-async def get_random_quote(db=Depends(connect_to_db)):
+async def get_random_quote(db=Depends(connect_to_db), *, category: str | None = None):
     logger.info('calling db for random quote')
-    return await database.fetch_one(RANDOM_QUOTE)
+    if category is None:
+        return await database.fetch_one(RANDOM_QUOTE)
+
+    query = (
+        select(quotes)
+        .where(quotes.c.category == category)
+        .order_by(func.random())
+        .limit(1)
+    )
+    result = await database.fetch_one(query)
+    if result is None:
+        raise HTTPException(status_code=404, detail='Quote not found')
+    return result
 
 
 async def get_quote_submissions(db=Depends(connect_to_db)):
