@@ -56,7 +56,8 @@ async def update_submitted_quote(quote_id, response, db=Depends(connect_to_db)):
     """ Set added to quote field to new quote id, flagging as updated """
     update_stmt = quotes_staging.update().\
         where(quotes_staging.c.id == quote_id).\
-        values(added_to_quotes=response)
+        values(added_to_quotes=response).\
+        returning(quotes_staging.c.id)
     return await database.execute(update_stmt)
 
 
@@ -105,11 +106,22 @@ async def approve_new_quote(quote_id: int, db=Depends(connect_to_db)):
     """
         approve submitted quote
         TODO will need to add a fuzzy duplicate check
+        Returns the new quote id on success, or None if approval failed.
     """
     new_quote = await get_submitted_quote_by_id(quote_id)
+    if new_quote is None:
+        # Already approved/rejected; make approval idempotent on retries.
+        logger.info(f'Staged quote {quote_id} is already processed.')
+        return quote_id
     response = await insert_new_quote(new_quote)
-    if response:
-        return await update_submitted_quote(quote_id, response)
+    if not response:
+        logger.error(f'Failed to insert approved quote for staged id {quote_id}.')
+        return None
+    updated_id = await update_submitted_quote(quote_id, response)
+    if updated_id is None:
+        logger.error(f'Failed to mark staged quote {quote_id} as approved.')
+        return None
+    return response
 
 
 async def approve_all_new_quotes(db=Depends(connect_to_db)):
