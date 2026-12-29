@@ -65,3 +65,73 @@ async def test_scraper_auto_approves_submitted_quotes_by_default(monkeypatch):
     assert scraper.AUTO_APPROVE_QUOTES is True
     submit.assert_awaited_once()
     approve.assert_awaited_once_with(24)
+
+
+@pytest.mark.asyncio
+async def test_update_submitted_quote_uses_returning(monkeypatch):
+    execute = AsyncMock(return_value=248)
+    monkeypatch.setattr(quote.database, 'execute', execute)
+
+    result = await quote.update_submitted_quote(248, 1936)
+
+    assert result == 248
+    query = execute.await_args.args[0]
+    assert 'RETURNING' in str(query)
+    assert 'quotes_staging.id' in str(query)
+
+
+@pytest.mark.asyncio
+async def test_approve_new_quote_returns_inserted_quote_id(monkeypatch):
+    staged = SimpleNamespace(quote='A quote', author='An author', category='love')
+    monkeypatch.setattr(quote.database, 'fetch_one', AsyncMock(return_value=staged))
+    execute = AsyncMock(side_effect=[1936, 248])
+    monkeypatch.setattr(quote.database, 'execute', execute)
+
+    result = await quote.approve_new_quote(248)
+
+    assert result == 1936
+    assert execute.await_count == 2
+    assert 'RETURNING' in str(execute.await_args_list[1].args[0])
+
+
+@pytest.mark.asyncio
+async def test_approve_new_quote_is_idempotent_for_processed_submission(monkeypatch):
+    monkeypatch.setattr(quote.database, 'fetch_one', AsyncMock(return_value=None))
+    execute = AsyncMock()
+    monkeypatch.setattr(quote.database, 'execute', execute)
+
+    result = await quote.approve_new_quote(248)
+
+    assert result == 248
+    execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_scraper_auto_approve_survives_asyncpg_fetchval_update_semantics(monkeypatch):
+    """databases.execute uses asyncpg.fetchval: UPDATE without RETURNING yields None."""
+    staged = SimpleNamespace(quote='A quote', author='An author', category='love')
+
+    async def fake_fetch_one(query):
+        sql = str(query)
+        if 'FROM quotes_staging' in sql:
+            return staged
+        return None
+
+    async def fake_execute(query):
+        sql = str(query)
+        if 'INSERT INTO quotes_staging' in sql:
+            return 248
+        if 'INSERT INTO quotes ' in sql:
+            return 1936
+        if 'UPDATE quotes_staging' in sql:
+            return 248 if 'RETURNING' in sql else None
+        return None
+
+    monkeypatch.setattr(quote.database, 'fetch_one', fake_fetch_one)
+    monkeypatch.setattr(quote.database, 'execute', fake_execute)
+
+    new_quote = scraper.Quote_Staging(
+        quote='A quote', author='An author', added_by='automated_py',
+        added_to_quotes=False, category='love'
+    )
+    await scraper.submit_quotes([new_quote])
