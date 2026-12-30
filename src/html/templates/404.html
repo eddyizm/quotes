@@ -1,10 +1,9 @@
-{% extends "base.html" %}  {% block content %}
-<div class="paper container">
-    
-        <div class="col-6 col container">
-
-                <img src="https://http.dog/404.webp" alt="dog is not found!">
-
-        </div>  
+{% extends "base.html" %} {% block content %}
+<div class="text-center">
+    <h1 class="margin-none text-warning">404</h1>
+    <p><strong>Page not found.</strong> Check the address or try another quote.</p>
+    <a class="paper-btn btn-primary" href="/">Today's quote</a>
+    <a class="paper-btn" href="/random">Random quote</a>
+    <p><a class="text-primary" href="/about#contact">Report a broken link</a></p>
 </div>
 {% endblock %}

@@ -51,3 +51,9 @@ def test_probe_paths(client):
 def test_404_page(client):
     response = client.get("/404")
     assert response.status_code == 404
+    # The site navigation already has links to home and random.
+    content = response.text.partition("<main")[2].partition("</main>")[0]
+    assert "Page not found" in content
+    assert 'href="/"' in content
+    assert 'href="/random"' in content
+    assert 'href="/about#contact"' in content
